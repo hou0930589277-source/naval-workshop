@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>海軍工坊 Naval Workshop</title>
+<style>
+:root{color-scheme:dark;--bg:#101923;--panel:#192635;--line:#314456;--text:#eef5fb;--muted:#a9bac9;--accent:#55b7d8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,"Noto Sans TC",sans-serif}
+header{padding:18px 16px;background:#142230;border-bottom:1px solid var(--line)}h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:var(--muted);font-size:13px}
+nav{display:flex;gap:8px;padding:10px;overflow:auto;background:#142230;position:sticky;top:0;z-index:3}
+nav button,.btn{border:1px solid var(--line);background:#223548;color:var(--text);padding:10px 13px;border-radius:10px;font-weight:600}
+nav button.active,.primary{background:#17617d;border-color:#2686a7}
+main{padding:12px;max-width:900px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+#viewer{height:310px;background:linear-gradient(#132332,#0b121a);border-radius:10px;overflow:hidden;touch-action:pan-y}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 5px}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0e1923;color:var(--text);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ship{padding:12px;border:1px solid var(--line);border-radius:10px;background:#142230}.ship b{display:block;margin-bottom:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.hidden{display:none}.notice{padding:10px;background:#102c39;border-radius:8px;color:#c9effa;font-size:13px;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}#viewer{height:260px}}
+</style>
+</head>
+<body>
+<header><h1>⚓ 海軍工坊 Naval Workshop</h1><p>手機版原型｜3D 艦艇展示・艦隊管理・抽象海戰推演｜0.6 薩拉托加號比例重建</p></header>
+<nav>
+<button class="active" data-tab="model">3D 艦艇</button><button data-tab="library">模型庫</button><button data-tab="fleet">艦隊管理</button><button data-tab="campaign">推演</button><button data-tab="save">存檔</button>
+</nav>
+<main>
+<section id="model" class="tab">
+<div class="panel"><h2>3D 艦艇展示｜0.6 薩拉托加號比例重建</h2><div id="viewer"></div><p class="muted">以 1944 年照片校正長寬比例與外形：窄長飛行甲板、外飄艦體、右舷艦島及分層船殼。可拖曳旋轉查看；此為展示級重建，非工程圖。</p>
+<label>艦艇名稱</label><input id="shipName" value="薩拉托加號 CV-3（1944）">
+<div class="grid"><div><label>艦體長度比例</label><input id="length" type="range" min="7" max="14" value="11"></div><div><label>艦體寬度比例</label><input id="beam" type="range" min="2" max="5" value="3"></div><div><label>艦島大小</label><input id="island" type="range" min="1" max="4" value="2"></div><div><label>煙囪高度</label><input id="funnel" type="range" min="1" max="5" value="3"></div></div>
+<div class="actions"><button class="btn primary" id="apply">套用模型設定</button><button class="btn" id="saveModel">儲存此模型</button></div>
+<div class="notice" id="modelMsg">模型可在此頁旋轉查看。需要網路連線載入 3D 顯示引擎。</div></div>
+</section>
+<section id="library" class="tab hidden"><div class="panel"><h2>模型庫</h2><p class="muted">選擇艦艇載入模型；薩拉托加號為首艘高精細展示模型。</p><div class="grid" id="libraryGrid"></div></div></section>
+<section id="fleet" class="tab hidden"><div class="panel"><h2>艦隊編成</h2><div class="grid"><div><label>艦艇名稱</label><input id="newShip" placeholder="例如：企業號 CV-6"></div><div><label>艦種</label><select id="newType"><option>航空母艦</option><option>戰艦</option><option>巡洋艦</option><option>驅逐艦</option><option>潛艦</option></select></div></div><div class="actions"><button class="btn primary" id="addShip">加入艦隊</button></div><div id="fleetList"></div></div></section>
+<section id="campaign" class="tab hidden"><div class="panel"><h2>海軍戰役推演（抽象回合制）</h2><p class="muted">此模式以資源與態勢管理呈現，不模擬現實攻擊操作細節。</p><div class="stat"><span>日期</span><b id="date">1944-06-01</b></div><div class="stat"><span>補給</span><b id="supply">75</b></div><div class="stat"><span>情報</span><b id="intel">45</b></div><div class="stat"><span>士氣</span><b id="morale">80</b></div><div class="stat"><span>整備</span><b id="readiness">70</b></div><label>本回合政策</label><select id="policy"><option value="supply">優先補給</option><option value="intel">加強情報蒐集</option><option value="morale">休整提升士氣</option><option value="ready">集中整備</option></select><div class="actions"><button class="btn primary" id="nextTurn">結束回合</button></div><p id="turnLog" class="notice">司令部待命。選擇政策後結束回合，觀察資源變化。</p></div></section>
+<section id="save" class="tab hidden"><div class="panel"><h2>存檔與讀檔</h2><p class="muted">存檔保存在目前瀏覽器的本機儲存空間。清除瀏覽器資料可能會刪除存檔。</p><div class="actions"><button class="btn primary" id="saveAll">儲存進度</button><button class="btn" id="loadAll">載入進度</button><button class="btn" id="exportAll">匯出 JSON</button></div><label>匯入存檔 JSON</label><input type="file" id="importFile" accept=".json,application/json"><div class="notice" id="saveMsg">尚未執行存檔操作。</div></div></section>
+</main><footer>Naval Workshop 0.6｜薩拉托加號 CV-3（1944）比例重建</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const presets=[
+{name:"薩拉托加號 CV-3（1944）",type:"航空母艦",model:"saratoga",length:11,beam:3,island:2,funnel:3},
+{name:"企業號 CV-6",type:"航空母艦",model:"enterprise",length:10.8,beam:2.9,island:1.65,funnel:2.4},
+{name:"衣阿華號 BB-61",type:"戰艦",model:"iowa",length:10.5,beam:3.8,island:1.8,funnel:2.8},
+{name:"巴爾的摩級巡洋艦",type:"巡洋艦",model:"baltimore",length:8.5,beam:2.5,island:1.4,funnel:2.2},
+{name:"弗萊徹級驅逐艦",type:"驅逐艦",model:"fletcher",length:7.4,beam:1.7,island:1.1,funnel:1.8},
+{name:"巴勞鱵級潛艦",type:"潛艦",model:"balao",length:7.2,beam:1.5,island:.85,funnel:1}
+];
+let fleet=[],turn=0,resources={supply:75,intel:45,morale:80,readiness:70};
+let scene,camera,renderer,shipGroup,currentModelId='saratoga';
+function init3D(){
+ const el=document.getElementById('viewer');
+ if(!window.THREE){el.innerHTML='<div style="padding:20px">3D 引擎載入失敗。請確認網路連線後重新整理。</div>';return}
+ try {
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x101c28);
+ camera=new THREE.PerspectiveCamera(40,el.clientWidth/el.clientHeight,.1,100);
+ camera.position.set(10,8,13);
+ camera.lookAt(0,0,0);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(el.clientWidth,el.clientHeight);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+ el.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x405060,2));
+ let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,10,7);scene.add(light);
+ shipGroup=new THREE.Group();scene.add(shipGroup);buildShip();
+ let dragging=false,px=0,py=0;
+ renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+ renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;shipGroup.rotation.y+=(e.clientX-px)*.012;shipGroup.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY});
+ renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+ renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+ function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+ window.addEventListener('resize',()=>{if(!renderer)return;const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)});
+ } catch(err) {
+ console.error('3D 初始化失敗：',err);
+ el.innerHTML='<div style="padding:16px;color:#ffe0a8;line-height:1.6"><b>3D 模型啟動失敗</b><br>錯誤：'+String(err && err.message ? err.message : err)+'<br>請把這段錯誤文字告訴我。</div>';
+ }
+}
+function mat(color,roughness=.78,metalness=.12){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
+function box(w,h,d,x,y,z,color,group=shipGroup){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);group.add(m);return m}
+function cyl(rt,rb,h,x,y,z,color,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),mat(color));m.position.set(x,y,z);shipGroup.add(m);return m}
+function rod(a,b,r,color){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),7),mat(color));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());shipGroup.add(m);return m}
+function deckShape(points,y,color){const sh=new THREE.Shape();sh.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)sh.lineTo(points[i][0],points[i][1]);sh.closePath();const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat(color));m.position.y=y;shipGroup.add(m);return m}
+function gunMount(x,z,scale=.1,color=0x687780){cyl(scale*.72,scale*.82,scale*.28,x,.94,z,color,10);cyl(scale*.48,scale*.48,scale*.2,x,1.13,z,0x414c53,10);rod([x,1.2,z],[x+.28*scale,1.2,z],scale*.09,0x303b42)}
+function buildShip(){
+ if(!shipGroup)return;
+ while(shipGroup.children.length)shipGroup.remove(shipGroup.children[0]);
+ const L=+document.getElementById('length').value,B=+document.getElementById('beam').value,I=+document.getElementById('island').value,F=+document.getElementById('funnel').value;
+ const sx=L/11, sz=B/3, steel=0x354b5b, deck=0x59666d, light=0x8a9698;
+ // 各艦型使用不同艦體站位與上層結構，不再共用航空母艦外形。
+ function hullFromStations(stations, top=.82, mid=.2, bottom=-.42){
+   const verts=[],idx=[],rings=[];
+   for(const [x,w0] of stations){
+     const w=w0*B/3, pts=[[x,top,-w],[x-.05,mid,-w*.98],[x-.02,bottom,-w*.58],[x,bottom*.98,0],[x-.02,bottom,w*.58],[x-.05,mid,w*.98],[x,top,w]];
+     const ids=[];for(const q of pts){ids.push(verts.length/3);verts.push(q[0]*sx,q[1],q[2]*sz)}rings.push(ids);
+   }
+   for(let i=0;i<rings.length-1;i++)for(let j=0;j<6;j++){const a=rings[i][j],b=rings[i+1][j],c=rings[i+1][j+1],d=rings[i][j+1];idx.push(a,b,d,b,c,d)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();
+   shipGroup.add(new THREE.Mesh(g,mat(0x263d50,.58,.35)));
+ }
+ function mast(x,y,z,h=1){
+   rod([x,y,z],[x-.08,y+h,z],.035,0x56656c);
+   rod([x-.08,y+h*.55,z],[x-.48,y+h*.82,z],.018,0x718087);
+   rod([x-.08,y+h*.55,z],[x+.38,y+h*.82,z],.018,0x718087);
+   box(.52,.035,.045,x-.08,y+h*.78,z,0x465963);
+ }
+ function superstructure(x,y,z,w,d,h,color=0x77868d){
+   box(w,h,d,x,y+h/2,z,color);
+   box(w*.82,.12,d*.9,x,y+h+.06,z,0x536771);
+   box(w*.62,.22,d*.7,x,y+h+.22,z,0x89969a);
+ }
+ const carrierStations=[[-5.45,.05],[-5.05,.48],[-4.35,.78],[-3.2,.91],[-1.5,1],[1.5,1],[3.5,.94],[4.65,.78],[5.25,.43],[5.48,.08]];
+ const battleshipStations=[[-5.25,.03],[-4.9,.42],[-4.2,.76],[-2.8,.93],[0,1],[2.9,.94],[4.4,.78],[5.0,.42],[5.25,.04]];
+ const cruiserStations=[[-5.1,.03],[-4.7,.4],[-3.8,.72],[-2.2,.9],[1.8,.9],[3.7,.78],[4.7,.42],[5.0,.03]];
+ const destroyerStations=[[-5.0,.02],[-4.6,.38],[-3.4,.7],[0,.82],[3.5,.72],[4.6,.38],[5.0,.02]];
+ const subStations=[[-4.9,.04],[-4.55,.55],[-3.8,.85],[-2.5,1],[2.5,1],[3.8,.85],[4.55,.55],[4.9,.04]];
+
+ if(currentModelId==='saratoga'){
+   // 0.6：薩拉托加號專用重建。長寬比例依公開船體資料校正，
+   // 以平滑站位生成船殼，不再使用寬大的方塊作為假船體。
+   const cv3Stations=[
+     [-5.55,.025],[-5.35,.20],[-5.05,.38],[-4.60,.54],[-3.90,.64],
+     [-3.00,.69],[-1.80,.72],[0,.73],[1.80,.72],[3.20,.68],
+     [4.20,.60],[4.85,.48],[5.25,.31],[5.48,.12],[5.55,.018]
+   ];
+   const sampleWidth=(x)=>{
+     let i=0;while(i<cv3Stations.length-2 && cv3Stations[i+1][0]<x)i++;
+     const p0=cv3Stations[Math.max(0,i-1)],p1=cv3Stations[i],p2=cv3Stations[i+1],p3=cv3Stations[Math.min(cv3Stations.length-1,i+2)];
+     const t=(x-p1[0])/(p2[0]-p1[0]),t2=t*t,t3=t2*t;
+     return .5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
+   };
+   const verts=[],indices=[],rings=[];
+   const section=[[-.46,0],[-.34,.42],[-.08,.78],[.30,.96],[.70,1],[.82,.98],[.82,-.98],[.70,-1],[.30,-.96],[-.08,-.78],[-.34,-.42],[-.46,0]];
+   const n=100;
+   for(let i=0;i<=n;i++){
+     const x=-5.55+11.1*i/n,w=Math.max(.012,sampleWidth(x))*sz;
+     const ring=[];
+     for(const [y,f] of section){ring.push(verts.length/3);verts.push(x*sx,y,w*f);}
+     rings.push(ring);
+   }
+   for(let i=0;i<n;i++)for(let j=0;j<section.length-1;j++){
+     const a=rings[i][j],b=rings[i+1][j],c=rings[i+1][j+1],d=rings[i][j+1];
+     indices.push(a,b,d,b,c,d);
+   }
+   const hullGeo=new THREE.BufferGeometry();
+   hullGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+   hullGeo.setIndex(indices);hullGeo.computeVertexNormals();
+   const hullMesh=new THREE.Mesh(hullGeo,mat(0x263d50,.62,.32));shipGroup.add(hullMesh);
+
+   // 艦艏、艦艉外飄的上層船殼；寬度與艦體主尺度保持一致。
+   const sideMat=0x344c5d;
+   for(const side of [-1,1]){
+     const edge=[];
+     for(let i=0;i<=48;i++){
+       const x=-5.25+10.5*i/48;
+       edge.push([x*sx,.76,side*(sampleWidth(x)*sz*.985)]);
+     }
+     for(let i=0;i<edge.length-1;i++)rod(edge[i],edge[i+1],.018,sideMat);
+   }
+
+   // 飛行甲板：長而窄，艦艏圓收、艦艉收尖，外伸於艦體兩端。
+   const deckOutline=new THREE.Shape();
+   deckOutline.moveTo(-6.08,-.48);
+   deckOutline.quadraticCurveTo(-6.30,-.28,-6.30,0);
+   deckOutline.quadraticCurveTo(-6.30,.28,-6.08,.48);
+   deckOutline.lineTo(-5.66,.70);
+   deckOutline.quadraticCurveTo(-5.45,.77,-5.10,.77);
+   deckOutline.lineTo(5.38,.77);
+   deckOutline.quadraticCurveTo(6.08,.75,6.20,.48);
+   deckOutline.lineTo(6.20,-.48);
+   deckOutline.quadraticCurveTo(6.08,-.75,5.38,-.77);
+   deckOutline.lineTo(-5.10,-.77);
+   deckOutline.quadraticCurveTo(-5.45,-.77,-5.66,-.70);
+   deckOutline.closePath();
+   const deckGeo=new THREE.ShapeGeometry(deckOutline,4);
+   deckGeo.rotateX(-Math.PI/2);
+   const deckMesh=new THREE.Mesh(deckGeo,mat(0x4b5961,.78,.2));
+   deckMesh.position.y=1.18;shipGroup.add(deckMesh);
+
+   // 甲板側緣的薄型外板，讓甲板厚度從側視角可見。
+   for(const side of [-1,1]){
+     const z=side*.755;
+     box(10.9,.055,.035,0,1.145,z,0x344b59);
+     for(let x=-5.0;x<=5.0;x+=1.0)rod([x,.82,side*.56],[x,1.14,side*.75],.012,0x5b6d77);
+   }
+
+   // 甲板表面：中心導引線、分段標線及兩座升降機輪廓。
+   const dline=(x,z,w,d,c=0xd4d8d5,y=1.191)=>box(w,.009,d,x,y,z,c);
+   dline(-.05,0,11.25,.014,0xc7cecd);
+   dline(-5.02,0,.018,1.28,0xbfc8c8);
+   dline(5.10,0,.018,1.12,0xbfc8c8);
+   for(const [x,z] of [[-2.85,0],[3.55,0]]){
+     box(1.02,.014,.62,x,1.19,z,0x3d4a52);
+     dline(x,z-.31,1.02,.012,0xaeb9ba,1.202);
+     dline(x,z+.31,1.02,.012,0xaeb9ba,1.202);
+     dline(x-.51,z,.012,.62,0xaeb9ba,1.202);
+     dline(x+.51,z,.012,.62,0xaeb9ba,1.202);
+   }
+   // 甲板邊緣安全網支柱以低矮細節表示，不加入武器模型。
+   for(const side of [-1,1]){
+     for(let x=-5.15;x<=5.15;x+=.32)rod([x,1.18,side*.765],[x,1.29,side*.765],.008,0x8b999d);
+     rod([-5.15,1.29,side*.765],[5.15,1.29,side*.765],.006,0x8b999d);
+   }
+
+   // 右舷艦島：偏右舷、位於船體中段稍後；採階梯式艦橋輪廓。
+   const ix=1.05, iz=.43*sz;
+   box(1.18,.34,.40,ix,1.38,iz,0x667780);
+   box(1.08,.10,.46,ix,1.60,iz,0x4c606a);
+   box(.92,.26,.37,ix,1.77,iz,0x71818a);
+   box(.78,.12,.34,ix,1.96,iz,0x536771);
+   box(.62,.22,.30,ix,2.13,iz,0x879398);
+   box(.48,.12,.25,ix,2.30,iz,0x586c76);
+   // 艦橋前窗帶與艦島翼台。
+   for(let x=ix-.34;x<=ix+.35;x+=.115)box(.055,.075,.012,x,1.82,iz+.191,0x172a37);
+   box(1.38,.045,.11,ix,1.61,iz+.255,0x566b75);
+   box(1.22,.045,.10,ix,1.61,iz-.255,0x566b75);
+   // 煙囪接在艦島後側，以獨立圓角感的多段柱體呈現。
+   cyl(.20,.25,.68,ix-.40,1.93,iz-.02,0x555f64,12);
+   cyl(.25,.28,.10,ix-.40,2.32,iz-.02,0x303d43,12);
+   box(.48,.10,.30,ix-.40,2.42,iz-.02,0x3d4a50);
+   // 桅杆及橫桁，僅呈現輪廓。
+   mast(ix+.02,2.36,iz,1.10);
+   rod([ix+.02,2.88,iz],[ix-.48,3.13,iz],.014,0x687981);
+   rod([ix+.02,2.88,iz],[ix+.50,3.12,iz],.014,0x687981);
+   box(.72,.025,.025,ix+.02,3.10,iz,0x667780);
+
+   // 舷側長條開口與水線，讓船殼不再像一塊實心積木。
+   for(const side of [-1,1]){
+     for(let x=-4.55;x<=4.55;x+=.27){
+       const w=sampleWidth(x)*sz;
+       const dot=new THREE.Mesh(new THREE.SphereGeometry(.018,7,5),mat(0x132635));
+       dot.position.set(x*sx,.12,side*w*.99);shipGroup.add(dot);
+     }
+     rod([-4.85*sx,-.30,side*.35*sz],[4.85*sx,-.30,side*.35*sz],.012,0x71818a);
+   }
+} else if(currentModelId==='enterprise'){
+   hullFromStations(carrierStations,.82,.22,-.43);
+   const cv6=[[-6.05,-1.42],[-5.65,-1.98],[-4.8,-2.12],[4.9,-2.12],[5.8,-1.76],[6.05,-1.3],[6.05,1.3],[5.8,1.76],[4.9,2.12],[-4.8,2.12],[-5.65,1.98],[-6.05,1.42]];
+   deckShape(cv6,1.18,0x4b5961);
+   const ix=1.05,iz=.84*sz;
+   superstructure(ix,1.3,iz,1.18*I,.92*sz,.28,0x7b898e);
+   box(1.02*I,.3,.78*sz,ix,1.72,iz,0x64757e);
+   box(.84*I,.26,.68*sz,ix,2.0,iz,0x879399);
+   box(.64*I,.22,.55*sz,ix,2.23,iz,0x566a75);
+   for(let x=ix-.35;x<=ix+.4;x+=.16)box(.045,.11,.012,x,1.78,iz+.397*sz,0x172a37);
+   mast(ix,2.28,iz,1.1);
+   box(.62,F*.34,.72*sz,-.25,1.65+F*.16,iz,0x555e62);
+   box(.7,.12,.78*sz,-.25,1.65+F*.34,iz,0x303c43);
+} else if(currentModelId==='iowa'){
+   hullFromStations(battleshipStations,.78,.18,-.5);
+   box(9.8*sx,.16,2.65*sz,0,.72,0,steel);
+   // 戰艦採前後分置的高大艦橋與雙煙囪，不設航空母艦式飛行甲板。
+   superstructure(-.25, .82, 0, .95,1.05,.95,0x77868d);
+   superstructure(.55,1.75,0,.68,.8,.65,0x657780);
+   box(.42,.9,.48,-1.45,1.0,0,0x596a73);
+   box(.42,.9,.48,1.8,1.0,0,0x596a73);
+   mast(.55,2.4,0,1.0);
+   for(const x of [-2.7,2.9]){box(.48,.8,.55,x,1.0,0,0x58676e);box(.56,.12,.62,x,1.44,0,0x303e45)}
+   for(const side of [-1,1])for(let x=-4.7;x<=4.7;x+=.5)box(.035,.12,.035,x,.9,side*1.35*sz,light);
+ } else if(currentModelId==='baltimore'){
+   hullFromStations(cruiserStations,.76,.16,-.45);
+   box(9.4*sx,.15,1.95*sz,0,.7,0,steel);
+   superstructure(-.65,.85,0,.9,.85,.75,0x7a898f);
+   superstructure(.7,.85,0,.82,.8,.7,0x7a898f);
+   mast(-.5,2.45,0,.9);
+   for(const x of [-1.8,1.9]){box(.48,.65,.5,x,1.0,0,0x596a73);box(.58,.12,.58,x,1.36,0,0x303e45)}
+   for(const side of [-1,1])for(let x=-4.5;x<=4.5;x+=.48)box(.035,.1,.035,x,.88,side*1.02*sz,light);
+ } else if(currentModelId==='fletcher'){
+   hullFromStations(destroyerStations,.72,.12,-.4);
+   box(9.3*sx,.14,1.38*sz,0,.68,0,steel);
+   superstructure(-.75,.82,0,.68,.72,.6,0x7b898e);
+   superstructure(1.05,.82,0,.58,.62,.52,0x718087);
+   mast(-.6,2.2,0,.85);
+   for(const x of [-1.8,1.9]){box(.34,.58,.32,x,1.0,0,0x596a73)}
+   for(let x=-4.2;x<=4.2;x+=.55)box(.03,.09,.03,x,.82,.68*sz,light);
+ } else if(currentModelId==='balao'){
+   hullFromStations(subStations,.45,.1,-.38);
+   // 潛艦以流線型圓筒艦體、甲板外殼與中央指揮圍殼呈現。
+   cyl(.52*sz,.52*sz,8.7*sx,0,.05,0,0x263d50,24);
+   box(8.3*sx,.16,1.0*sz,0,.43,0,0x344b5b);
+   box(1.0,.58,.42,-.35,.72,0,0x687981);
+   box(.55,.28,.3,-.35,1.12,0,0x829095);
+   mast(-.35,1.25,0,.65);
+   for(let x=-3.8;x<=3.8;x+=.65)box(.025,.07,.025,x,.55,.48*sz,light);
+ }
+}
+
+function setPreset(p){currentModelId=p.model||'saratoga';document.getElementById('shipName').value=p.name;['length','beam','island','funnel'].forEach(k=>document.getElementById(k).value=p[k]);buildShip();document.getElementById('modelMsg').textContent='已載入：'+p.name}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(renderer){let e=document.getElementById('viewer');const w=e.clientWidth,h=e.clientHeight;if(w&&h){camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}}});
+document.getElementById('apply').onclick=()=>{buildShip();document.getElementById('modelMsg').textContent='模型設定已套用。'};
+document.getElementById('saveModel').onclick=()=>{let p={name:document.getElementById('shipName').value,model:currentModelId};['length','beam','island','funnel'].forEach(k=>p[k]=+document.getElementById(k).value);localStorage.setItem('nw_model',JSON.stringify(p));document.getElementById('modelMsg').textContent='模型設定已儲存在此瀏覽器。'};
+document.getElementById('libraryGrid').innerHTML=presets.map((p,i)=>`<div class="ship"><b>${p.name}</b><span class="muted">${p.type}｜概念模型</span><div class="actions"><button class="btn" onclick="setPreset(presets[${i}]);document.querySelector('[data-tab=model]').click()">載入模型</button></div></div>`).join('');
+function renderFleet(){document.getElementById('fleetList').innerHTML=fleet.length?fleet.map((s,i)=>`<div class="stat"><span>${s.name}｜${s.type}</span><button class="btn" onclick="fleet.splice(${i},1);renderFleet()">移除</button></div>`).join(''):'<p class="muted">目前艦隊尚無艦艇。</p>'}
+document.getElementById('addShip').onclick=()=>{let n=document.getElementById('newShip').value.trim();if(!n)return;fleet.push({name:n,type:document.getElementById('newType').value});document.getElementById('newShip').value='';renderFleet()};
+function updateResources(){for(let k in resources)document.getElementById(k).textContent=resources[k]}
+document.getElementById('nextTurn').onclick=()=>{turn++;let p=document.getElementById('policy').value;resources[p==='ready'?'readiness':p]+=12;resources.supply-=3;resources.intel+=p==='intel'?10:2;resources.morale+=p==='morale'?8:-1;for(let k in resources)resources[k]=Math.max(0,Math.min(100,resources[k]));let d=new Date(Date.UTC(1944,5,1+turn));document.getElementById('date').textContent=d.toISOString().slice(0,10);updateResources();document.getElementById('turnLog').textContent='第 '+turn+' 回合完成。司令部已執行所選政策，請檢視資源狀態。'};
+function state(){return {fleet,turn,resources,model:{id:currentModelId,name:document.getElementById('shipName').value,...Object.fromEntries(['length','beam','island','funnel'].map(k=>[k,+document.getElementById(k).value]))}}}
+function restore(s){fleet=s.fleet||[];turn=s.turn||0;resources=s.resources||resources;renderFleet();updateResources();if(s.model){currentModelId=s.model.id||currentModelId;document.getElementById('shipName').value=s.model.name||'';['length','beam','island','funnel'].forEach(k=>{if(s.model[k])document.getElementById(k).value=s.model[k]});buildShip()}document.getElementById('date').textContent=new Date(Date.UTC(1944,5,1+turn)).toISOString().slice(0,10)}
+document.getElementById('saveAll').onclick=()=>{localStorage.setItem('naval_workshop_save',JSON.stringify(state()));document.getElementById('saveMsg').textContent='已儲存到目前瀏覽器。'};
+document.getElementById('loadAll').onclick=()=>{let s=localStorage.getItem('naval_workshop_save');if(s){restore(JSON.parse(s));document.getElementById('saveMsg').textContent='載入完成。'}else document.getElementById('saveMsg').textContent='找不到本機存檔。'};
+document.getElementById('exportAll').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state(),null,2)],{type:'application/json'}));a.href=u;a.download='naval-workshop-save.json';a.click();URL.revokeObjectURL(u)};
+document.getElementById('importFile').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());restore(s);document.getElementById('saveMsg').textContent='匯入完成。'}catch{document.getElementById('saveMsg').textContent='檔案格式不正確。'}};
+init3D();renderFleet();updateResources();
+</script>
+</body></html>
